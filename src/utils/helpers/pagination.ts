@@ -8,19 +8,18 @@ export const getPaginationFromQuery = (c: Context) => {
 	// @ts-expect-error
 	const query = c.req.valid('query') as PaginationParams;
 
-	const offset = (query.page - 1) * query.limit;
-
 	return {
 		page: query.page,
 		limit: query.limit,
-		offset,
 	};
 };
 
-export type Pagination = ReturnType<typeof getPaginationFromQuery>;
+export const calculateOffset = (pagination: PaginationParams) => {
+	return (pagination.page - 1) * pagination.limit;
+};
 
 export const generatePaginationMetaResponse = (
-	pagination: Pagination,
+	pagination: PaginationParams,
 	total: number,
 ) => {
 	return {

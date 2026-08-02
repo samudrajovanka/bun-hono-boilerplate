@@ -1,8 +1,15 @@
-import { db } from '@/config/db';
-import { {{camelName}}Table } from './{{moduleName}}.schema';
+import type {{pascalName}}Repository from './repository';
+import type { Get{{pascalName}}sParams } from './types';
 
-export class {{pascalName}}Service {
-	async getAll() {
-		return db.select().from({{camelName}}Table);
+export default class {{pascalName}}Service {
+	constructor(private readonly repository: {{pascalName}}Repository) {}
+
+	async getAll(params: Get{{pascalName}}sParams) {
+		const { {{camelName}}s, total } = await this.repository.getAll(params);
+
+		return {
+			{{camelName}}s,
+			total,
+		};
 	}
 }

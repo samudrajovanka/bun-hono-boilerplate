@@ -1,0 +1,10 @@
+import { db } from '@/config/db';
+import {{pascalName}}Controller from '@/modules/{{moduleName}}/controller';
+import {{pascalName}}Repository from '@/modules/{{moduleName}}/repository';
+import {{pascalName}}Service from '@/modules/{{moduleName}}/service';
+
+const {{camelName}}Repository = new {{pascalName}}Repository(db);
+const {{camelName}}Service = new {{pascalName}}Service({{camelName}}Repository);
+const {{camelName}}Controller = new {{pascalName}}Controller({{camelName}}Service);
+
+export { {{camelName}}Controller };

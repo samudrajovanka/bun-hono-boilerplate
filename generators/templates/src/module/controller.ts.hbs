@@ -1,17 +1,34 @@
 import { createFactory } from 'hono/factory';
+import {
+	generatePaginationMetaResponse,
+	getPaginationFromQuery,
+} from '@/utils/helpers/pagination';
 import { successResponse } from '@/utils/helpers/response';
-import { {{pascalName}}Service } from './{{moduleName}}.service';
+import { zPaginationParamsValidator } from '@/utils/validators/paginationParams';
+import type {{pascalName}}Service from './service';
 
 const { createHandlers } = createFactory();
 
-export const get{{pascalName}}List = createHandlers(async (c) => {
-	const service = new {{pascalName}}Service();
-	const items = await service.getAll();
+export default class {{pascalName}}Controller {
+	constructor(private readonly service: {{pascalName}}Service) {}
 
-	return c.json(
-		successResponse({
-			message: 'Success get list',
-			data: { {{camelName}}: items },
-		}),
-	);
-});
+	get{{pascalName}}s() {
+		return createHandlers(zPaginationParamsValidator, async (c) => {
+			const pagination = getPaginationFromQuery(c);
+
+			const { {{camelName}}s, total } = await this.service.getAll({
+				pagination,
+			});
+
+			return c.json(
+				successResponse({
+					message: 'Success get all {{camelName}}s',
+					data: {
+						{{camelName}}s,
+					},
+					meta: generatePaginationMetaResponse(pagination, total),
+				}),
+			);
+		});
+	}
+}

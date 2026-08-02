@@ -1,13 +1,18 @@
 import { createMiddleware } from 'hono/factory';
+import type { RequestIdVariables } from '@/middlewares/request-id';
 
-export const logMiddleware = createMiddleware(async (c, next) => {
+export const logMiddleware = createMiddleware<{
+	Variables: RequestIdVariables;
+}>(async (c, next) => {
 	const start = Date.now();
 
 	await next();
 
 	const duration = Date.now() - start;
 	const now = new Date().toISOString();
-	const ip = c.req.header('x-forwarded-for') || 'unknown';
+	const requestId = c.get('requestId') || '-';
+	const ip =
+		c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
 	const method = c.req.method;
 	const path = c.req.path;
 	const status = c.res.status;
@@ -15,6 +20,6 @@ export const logMiddleware = createMiddleware(async (c, next) => {
 	const ref = c.req.header('referer') || '-';
 
 	console.log(
-		`[${now}] ${ip} - ${method} ${path} - ${status} - ${duration}ms - UA: "${userAgent}" - Referer: ${ref}`,
+		`[${now}] <req-id:${requestId}> ${ip} - ${method} ${path} - ${status} - ${duration}ms - UA: "${userAgent}" - Referer: ${ref}`,
 	);
 });

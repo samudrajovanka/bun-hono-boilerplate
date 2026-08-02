@@ -1,9 +1,16 @@
+import type { InferSelectModel } from 'drizzle-orm';
 import type z from 'zod';
-import type { Pagination } from '@/utils/helpers/pagination';
+import type { projectsTable } from '@/schemas';
+import type { PaginationParams } from '@/utils/validators/paginationParams';
 import type { payloadCreateProjectValidator } from './validator';
 
+export type Project = InferSelectModel<typeof projectsTable>;
+
 export type GetProjectsParams = {
-	pagination: Pagination;
+	pagination: PaginationParams;
+	filter?: {
+		userId?: string;
+	};
 };
 
 export type CreateProjectPayload = z.infer<

@@ -1,39 +1,22 @@
-import { desc } from 'drizzle-orm';
-import { db } from '@/config/db';
-import { catchErrorDrizzle } from '@/utils/helpers/globals';
-import { generatePaginationMetaResponse } from '@/utils/helpers/pagination';
-import { projectsTable } from './schema';
+import { catchErrorDrizzle } from '@/utils/helpers/database';
+import type ProjectRepository from './repository';
 import type { CreateProjectPayload, GetProjectsParams } from './types';
 
 export default class ProjectService {
-	async getAll(params: GetProjectsParams) {
-		const { pagination } = params;
+	constructor(private readonly repository: ProjectRepository) {}
 
-		const [projects, total] = await Promise.all([
-			db.query.projectsTable.findMany({
-				limit: pagination.limit,
-				offset: pagination.offset,
-				orderBy: desc(projectsTable.createdAt),
-			}),
-			db.$count(projectsTable),
-		]);
+	async getAll(params: GetProjectsParams) {
+		const { projects, total } = await this.repository.getAll(params);
 
 		return {
 			projects,
-			meta: {
-				pagination: generatePaginationMetaResponse(pagination, total),
-			},
+			total,
 		};
 	}
 
 	async create(payload: CreateProjectPayload) {
 		try {
-			const project = await db
-				.insert(projectsTable)
-				.values({
-					name: payload.name,
-				})
-				.returning();
+			const project = await this.repository.create(payload);
 
 			return project;
 		} catch (error) {

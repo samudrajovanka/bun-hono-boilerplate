@@ -19,12 +19,15 @@ export const modulePrompts = [
 		message: 'Select files to generate:',
 		choices: [
 			{ name: 'Schema (Drizzle table)', value: 'schema', checked: true },
+			{ name: 'Types (Domain types)', value: 'types', checked: true },
 			{ name: 'Validator (Zod middleware)', value: 'validator', checked: true },
+			{ name: 'Repository (Data access)', value: 'repository', checked: true },
 			{ name: 'Service (Business logic)', value: 'service', checked: true },
 			{ name: 'Controller (Request handler)', value: 'controller', checked: true },
+			{ name: 'Client (Interface + Impl)', value: 'client', checked: true },
+			{ name: 'Container (DI wiring)', value: 'container', checked: true },
 			{ name: 'Route (API endpoint)', value: 'route', checked: true },
-			{ name: 'Index (Barrel exports)', value: 'index', checked: true },
 		],
-		default: ['schema', 'validator', 'service', 'controller', 'route', 'index'],
+		default: ['schema', 'types', 'validator', 'repository', 'service', 'controller', 'client', 'container', 'route'],
 	},
 ];

@@ -1,6 +1,6 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import ErrorConstant from '@/constants/error';
+import AppError from '@/constants/error';
 import ClientError from '@/exceptions/ClientError';
 import type { PaginationMetaResponse } from './pagination';
 
@@ -31,7 +31,7 @@ export const clientErrorResponse = (error: ClientError) => ({
 export const serverErrorResponse = (error: Error) => ({
 	success: false,
 	message: error.message,
-	type: ErrorConstant.type.SERVER_ERR,
+	type: AppError.type.SERVER,
 	error: process.env.NODE_ENV !== 'production' ? error.stack : undefined,
 });
 
@@ -40,6 +40,25 @@ export const errorHandler = (error: Error, c: Context) => {
 		return c.json(
 			clientErrorResponse(error),
 			error.statusCode as ContentfulStatusCode,
+		);
+	}
+
+	// Handle errors with explicit statusCode (e.g. rate limit, custom 4xx)
+	if (
+		'statusCode' in error &&
+		typeof (error as Record<string, unknown>).statusCode === 'number'
+	) {
+		const statusCode = (error as Record<string, number>).statusCode;
+		return c.json(
+			{
+				success: false,
+				message: error.message,
+				type:
+					'type' in error
+						? (error as Record<string, string>).type
+						: AppError.type.CLIENT,
+			},
+			statusCode as ContentfulStatusCode,
 		);
 	}
 

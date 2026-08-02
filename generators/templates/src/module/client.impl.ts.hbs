@@ -1,0 +1,11 @@
+import {{pascalName}}Client from './client';
+import {{pascalName}}Service from './service';
+import { Get{{pascalName}}sParams } from './types';
+
+export default class Client{{pascalName}}Impl implements {{pascalName}}Client {
+	constructor(private {{camelName}}Service: {{pascalName}}Service) {}
+
+	getAll(params: Get{{pascalName}}sParams) {
+		return this.{{camelName}}Service.getAll(params);
+	}
+}

@@ -6,6 +6,7 @@ export const projectsTable = pgTable(
 	{
 		...baseColumns,
 		name: varchar('name').notNull(),
+		userId: varchar('user_id').notNull(),
 	},
 	(table) => [uniqueIndex('projects_name_idx').on(table.name)],
 );

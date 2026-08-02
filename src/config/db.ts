@@ -20,4 +20,5 @@ const pool = new Pool({
 
 const db = drizzle(pool, { schema });
 
+export type Db = typeof db;
 export { db };

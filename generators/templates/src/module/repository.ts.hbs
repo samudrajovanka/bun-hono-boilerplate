@@ -1,0 +1,25 @@
+import { desc } from 'drizzle-orm';
+import type { Db } from '@/config/db';
+import { {{camelName}}Table } from './schema';
+import type { Get{{pascalName}}sParams } from './types';
+import { calculateOffset } from '@/utils/helpers/pagination';
+
+export default class {{pascalName}}Repository {
+	constructor(private readonly db: Db) {}
+
+	async getAll(params: Get{{pascalName}}sParams) {
+		const [{{camelName}}s, total] = await Promise.all([
+			this.db.query.{{camelName}}Table.findMany({
+				limit: params.pagination.limit,
+				offset: calculateOffset(params.pagination),
+				orderBy: desc({{camelName}}Table.createdAt),
+			}),
+			this.db.$count({{camelName}}Table),
+		]);
+
+		return {
+			{{camelName}}s,
+			total,
+		};
+	}
+}

@@ -1,9 +1,9 @@
 import { Hono } from 'hono';
-import { createProject, getProjects } from './controller';
+import { projectController } from '@/containers/project';
 
 const projectRoute = new Hono();
 
-projectRoute.get('/', ...getProjects);
-projectRoute.post('/', ...createProject);
+projectRoute.get('/', ...projectController.getProjects());
+projectRoute.post('/', ...projectController.createProject());
 
 export default projectRoute;

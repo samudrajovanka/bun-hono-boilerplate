@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import { get{{pascalName}}List } from './{{moduleName}}.controller';
+import { {{camelName}}Controller } from '@/containers/{{moduleName}}';
 
 const {{camelName}}Route = new Hono();
 
-{{camelName}}Route.get('/', ...get{{pascalName}}List);
+{{camelName}}Route.get('/', ...{{camelName}}Controller.get{{pascalName}}s());
 
 export default {{camelName}}Route;

@@ -96,11 +96,29 @@ export default function (plop) {
 				actions.push(appendToSchemas);
 			}
 
+			if (files?.includes('types')) {
+				actions.push({
+					type: 'add',
+					templateFile: 'generators/templates/src/module/types.ts.hbs',
+					path: `src/modules/${moduleName}/types.ts`,
+					data: baseData,
+				});
+			}
+
 			if (files?.includes('validator')) {
 				actions.push({
 					type: 'add',
 					templateFile: 'generators/templates/src/module/validator.ts.hbs',
 					path: `src/modules/${moduleName}/validator.ts`,
+					data: baseData,
+				});
+			}
+
+			if (files?.includes('repository')) {
+				actions.push({
+					type: 'add',
+					templateFile: 'generators/templates/src/module/repository.ts.hbs',
+					path: `src/modules/${moduleName}/repository.ts`,
 					data: baseData,
 				});
 			}
@@ -123,6 +141,30 @@ export default function (plop) {
 				});
 			}
 
+			if (files?.includes('client')) {
+				actions.push({
+					type: 'add',
+					templateFile: 'generators/templates/src/module/client.ts.hbs',
+					path: `src/modules/${moduleName}/client.ts`,
+					data: baseData,
+				});
+				actions.push({
+					type: 'add',
+					templateFile: 'generators/templates/src/module/client.impl.ts.hbs',
+					path: `src/modules/${moduleName}/client.impl.ts`,
+					data: baseData,
+				});
+			}
+
+			if (files?.includes('container')) {
+				actions.push({
+					type: 'add',
+					templateFile: 'generators/templates/src/container/index.ts.hbs',
+					path: `src/containers/${moduleName}.ts`,
+					data: baseData,
+				});
+			}
+
 			if (files?.includes('route')) {
 				actions.push({
 					type: 'add',
@@ -131,15 +173,6 @@ export default function (plop) {
 					data: baseData,
 				});
 				actions.push(appendToApiRoutes);
-			}
-
-			if (files?.includes('index')) {
-				actions.push({
-					type: 'add',
-					templateFile: 'generators/templates/src/module/index.ts.hbs',
-					path: `src/modules/${moduleName}/index.ts`,
-					data: baseData,
-				});
 			}
 
 			return actions;
@@ -186,8 +219,20 @@ export default function (plop) {
 				},
 				{
 					type: 'add',
+					templateFile: 'generators/templates/src/module/types.ts.hbs',
+					path: `src/modules/${moduleName}/types.ts`,
+					data: baseData,
+				},
+				{
+					type: 'add',
 					templateFile: 'generators/templates/src/module/validator.ts.hbs',
 					path: `src/modules/${moduleName}/validator.ts`,
+					data: baseData,
+				},
+				{
+					type: 'add',
+					templateFile: 'generators/templates/src/module/repository.ts.hbs',
+					path: `src/modules/${moduleName}/repository.ts`,
 					data: baseData,
 				},
 				{
@@ -204,14 +249,26 @@ export default function (plop) {
 				},
 				{
 					type: 'add',
-					templateFile: 'generators/templates/src/module/route.ts.hbs',
-					path: `src/modules/${moduleName}/route.ts`,
+					templateFile: 'generators/templates/src/module/client.ts.hbs',
+					path: `src/modules/${moduleName}/client.ts`,
 					data: baseData,
 				},
 				{
 					type: 'add',
-					templateFile: 'generators/templates/src/module/index.ts.hbs',
-					path: `src/modules/${moduleName}/index.ts`,
+					templateFile: 'generators/templates/src/module/client.impl.ts.hbs',
+					path: `src/modules/${moduleName}/client.impl.ts`,
+					data: baseData,
+				},
+				{
+					type: 'add',
+					templateFile: 'generators/templates/src/container/index.ts.hbs',
+					path: `src/containers/${moduleName}.ts`,
+					data: baseData,
+				},
+				{
+					type: 'add',
+					templateFile: 'generators/templates/src/module/route.ts.hbs',
+					path: `src/modules/${moduleName}/route.ts`,
 					data: baseData,
 				},
 				appendToSchemas,

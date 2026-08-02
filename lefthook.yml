@@ -1,5 +1,8 @@
 pre-commit:
   jobs:
+    - name: module boundaries
+      glob: "src/**/*.ts"
+      run: bun run check:boundaries
     - name: biome check
       glob: "src/**/*"
       run: bun biome:check --no-errors-on-unmatched --colors=off {staged_files}
