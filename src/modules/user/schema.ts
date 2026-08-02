@@ -1,5 +1,5 @@
 import { pgTable, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
-import { baseColumns } from '@/utils/helpers/schema';
+import { baseColumns } from '@/shared/utils/helpers/schema';
 
 export const userTable = pgTable(
 	'user',

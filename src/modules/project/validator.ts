@@ -1,5 +1,5 @@
 import z from 'zod';
-import { validationMiddleware } from '@/middlewares/validation';
+import { validationMiddleware } from '@/framework/middlewares/validation';
 
 const nameValidator = z.string().min(1).max(255);
 

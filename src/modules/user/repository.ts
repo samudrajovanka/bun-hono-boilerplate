@@ -1,6 +1,6 @@
 import { desc } from 'drizzle-orm';
 import type { Db } from '@/config/db';
-import { calculateOffset } from '@/utils/helpers/pagination';
+import { calculateOffset } from '@/shared/utils/helpers/pagination';
 import { userTable } from './schema';
 import type { GetUsersParams } from './types';
 

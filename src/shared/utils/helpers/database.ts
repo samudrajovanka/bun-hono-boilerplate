@@ -1,10 +1,10 @@
 import { DrizzleQueryError, exists, type SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
-import ErrorConstant from '@/constants/error';
-import PgErrorConstant from '@/constants/pgError';
-import ConflictError from '@/exceptions/ConflictError';
-import type { Database, Transaction } from '@/types/database';
-import type { ErrorWithCode } from '@/types/error';
+import ErrorConstant from '@/shared/constants/error';
+import PgErrorConstant from '@/shared/constants/pgError';
+import ConflictError from '@/shared/exceptions/ConflictError';
+import type { Database, Transaction } from '@/shared/types/database';
+import type { ErrorWithCode } from '@/shared/types/error';
 
 export const dbCheckExist = async (
 	db: Database | Transaction,

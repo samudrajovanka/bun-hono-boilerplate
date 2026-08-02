@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import AppError from '@/constants/error';
-import ClientError from '@/exceptions/ClientError';
+import AppError from '@/shared/constants/error';
+import ClientError from '@/shared/exceptions/ClientError';
 import type { PaginationMetaResponse } from './pagination';
 
 type SuccessResponseParams = {

@@ -1,7 +1,7 @@
 import type { InferSelectModel } from 'drizzle-orm';
 import type z from 'zod';
 import type { projectsTable } from '@/schemas';
-import type { PaginationParams } from '@/utils/validators/paginationParams';
+import type { PaginationParams } from '@/shared/utils/validators/paginationParams';
 import type { payloadCreateProjectValidator } from './validator';
 
 export type Project = InferSelectModel<typeof projectsTable>;

@@ -1,4 +1,4 @@
-import { catchErrorDrizzle } from '@/utils/helpers/database';
+import { catchErrorDrizzle } from '@/shared/utils/helpers/database';
 import type ProjectRepository from './repository';
 import type { CreateProjectPayload, GetProjectsParams } from './types';
 

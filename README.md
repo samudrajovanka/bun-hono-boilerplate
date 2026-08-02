@@ -32,7 +32,7 @@ This boilerplate is designed to help you build APIs quickly with type safety and
 
 **Layered architecture with manual DI:**
 - **Route layer** — Hono route definitions, imports controller from the DI container.
-- **Container layer** (`src/containers/`) — Manual DI composition root. Wires `db → repository → service → controller` for each module. No framework, explicit instantiation.
+- **Container layer** (`src/framework/containers/`) — Manual DI composition root. Wires `db → repository → service → controller` for each module. No framework, explicit instantiation.
 - **Controller layer** — Request handling, validation, response formatting. Class-based with constructor injection.
 - **Service layer** — Business logic orchestration. Depends on repository and optionally on client interfaces from other modules.
 - **Repository layer** — Data access via Drizzle ORM. Injected with `Db` type.
@@ -52,7 +52,7 @@ This boilerplate is designed to help you build APIs quickly with type safety and
 - Database Pool: `pg`
 - Formatting/Linting: Biome
 - Git Hooks (optional): Lefthook (`prepare:install` script)
-- Dependency Injection: Manual, explicit DI via containers (`src/containers/`) — no framework overhead
+- Dependency Injection: Manual, explicit DI via containers (`src/framework/containers/`) — no framework overhead
 - Error Handling: Custom error classes (`ClientError`, `ConflictError`, etc.) + unified handler
 - Pagination: Query param validator + meta generator
 - Security: `secure-headers`, CORS configuration
@@ -66,13 +66,20 @@ This boilerplate is designed to help you build APIs quickly with type safety and
 ├── generators/             # Plop.js templates for module scaffolding
 ├── src/                    # Application source code
 │   ├── config/             # Runtime/service configs (db, app)
-│   ├── constants/          # Static constant maps (errors, etc.)
-│   ├── containers/         # DI composition root (one file per module)
-│   │   ├── project.ts      #   db → ProjectRepo → ProjectSvc → ProjectCtrl
-│   │   └── user.ts         #   db → UserRepo → (UserSvc + ProjectClient) → UserCtrl
-│   ├── exceptions/         # Custom error classes (ClientError, NotFoundError, etc.)
-│   ├── middlewares/        # Global/request middlewares (CORS, log, rate-limit, validation)
-│   ├── modules/            # Feature modules (domain isolated)
+│   ├── shared/             # Shared cross-cutting concerns
+│   │   ├── constants/       #   Static constant maps (errors, etc.)
+│   │   ├── exceptions/      #   Custom error classes (ClientError, NotFoundError, etc.)
+│   │   ├── types/           #   Shared types (database, error)
+│   │   └── utils/           #   Helpers (pagination, response, database)
+│   │       ├── helpers/     #     pagination.ts, response.ts, schema.ts, database.ts
+│   │       └── validators/  #     paginationParams.ts (shared validators)
+│   ├── framework/           # Hono infrastructure
+│   │   ├── containers/      #   DI composition root (one file per module)
+│   │   │   ├── project.ts   #     db → ProjectRepo → ProjectSvc → ProjectCtrl
+│   │   │   └── user.ts      #     db → UserRepo → (UserSvc + ProjectClient) → UserCtrl
+│   │   ├── middlewares/     #   Global/request middlewares (CORS, log, rate-limit, validation)
+│   │   └── routes/          #   API composition layer (registers module routes)
+│   ├── modules/             # Feature modules (domain isolated)
 │   │   ├── project/        #   Example: projects module
 │   │   │   ├── schema.ts         # Drizzle table definition
 │   │   │   ├── types.ts          # Domain types (Project, GetProjectsParams)
@@ -85,13 +92,8 @@ This boilerplate is designed to help you build APIs quickly with type safety and
 │   │   │   └── route.ts          # Hono route bindings (imports from container)
 │   │   └── user/           #   Example: users module (depends on project client)
 │   │       └── ...               # Same structure as project module
-│   ├── routes/             # API composition layer (registers module routes)
 │   ├── schemas/            # Re-export all table schemas for Drizzle
-│   ├── services/           # Shared / external service
-│   ├── types/              # Shared cross-cutting types
-│   ├── utils/              # Helpers (pagination, response, database)
-│   │   ├── helpers/        #   pagination.ts, response.ts, schema.ts, database.ts
-│   │   └── validators/     #   paginationParams.ts (shared validators)
+│   ├── seed/               # Database seeding scripts
 │   └── index.ts            # Hono app setup & export
 ├── .env.example            # Template of required env vars
 ├── biome.json              # Biome formatter/linter config
@@ -116,16 +118,16 @@ flowchart TB
 
     subgraph APP["Hono App Layer"]
         MW["Middlewares"]
-        RTR["routes/api.ts\nModule Route Registration"]
+        RTR["framework/routes/api.ts\nModule Route Registration"]
     end
 
-    subgraph CONTAINER["src/containers/ — DI Composition Root"]
-        CT["containers/project.ts\n\nconst repo = new ProjectRepository(db)\nconst svc  = new ProjectService(repo)\nconst ctrl = new ProjectController(svc)\n\nexport { ctrl as projectController }"]
+    subgraph CONTAINER["src/framework/containers/ — DI Composition Root"]
+        CT["framework/containers/project.ts\n\nconst repo = new ProjectRepository(db)\nconst svc  = new ProjectService(repo)\nconst ctrl = new ProjectController(svc)\n\nexport { ctrl as projectController }"]
     end
 
     subgraph MODULE["src/modules/project/ — Module Internals"]
         direction TB
-        RT["route.ts\nimport { projectController }\nfrom @/containers/project"]
+        RT["route.ts\nimport { projectController }\nfrom @/framework/containers/project"]
         CO["controller.ts\nclass ProjectController\nconstructor(service: ProjectService)"]
         SV["service.ts\nclass ProjectService\nconstructor(repo: ProjectRepository)"]
         RP["repository.ts\nclass ProjectRepository\nconstructor(db: Db)"]
@@ -181,7 +183,7 @@ flowchart LR
 | Layer | File | Responsibility |
 |-------|------|----------------|
 | Route | `route.ts` | Hono endpoint definitions. Imports controller from container. **No logic.** |
-| Container | `src/containers/<module>.ts` | Manual DI wiring. Instantiates and wires the full dependency chain. |
+| Container | `src/framework/containers/<module>.ts` | Manual DI wiring. Instantiates and wires the full dependency chain. |
 | Controller | `controller.ts` | HTTP concerns: validation, request parsing, response formatting. Delegates to service. |
 | Service | `service.ts` | Business logic orchestration. Depends on repository + optional clients from other modules. |
 | Repository | `repository.ts` | Data access via Drizzle. Injected with `Db` type. Returns domain types. |
@@ -328,7 +330,7 @@ bun run generate:module:all productCategory
 ### Generated Structure
 For `bun run generate:module:all user`, creates:
 ```
-src/containers/
+src/framework/containers/
 └── user.ts                # DI wiring (db → repo → svc → ctrl)
 src/modules/user/
 ├── schema.ts              # Drizzle table (auto-exported to schemas/)
@@ -369,7 +371,7 @@ Core Principles:
 - Keep modules isolated: a module folder encapsulates schema, types, validator, repository, service, controller, client, and route.
 - Use constructor injection everywhere — services receive repositories, controllers receive services. Never instantiate dependencies inside a class.
 - Cross-module communication uses client interfaces (`client.ts`), not direct service imports.
-- Wire dependencies in `src/containers/<module>.ts` — routes import from containers, never construct objects themselves.
+- Wire dependencies in `src/framework/containers/<module>.ts` — routes import from containers, never construct objects themselves.
 - Reuse shared helpers (`utils/helpers`) instead of duplicating logic.
 
 Development Workflow:
@@ -377,7 +379,7 @@ Development Workflow:
 2. Run `bun install` then `bun biome:check` to ensure formatting & linting passes.
 3. Generate a new module: `bun run generate:module:all <name>` — or create files manually following the project module pattern.
 4. Export new schemas via `src/schemas/index.ts` (auto-done by generator).
-5. Create the DI container at `src/containers/<name>.ts` (auto-done by generator).
+5. Create the DI container at `src/framework/containers/<name>.ts` (auto-done by generator).
 6. Generate & apply migrations:
 	```sh
 	bun db:generate --name=<short-migration-name>

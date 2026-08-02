@@ -2,9 +2,9 @@ import { createFactory } from 'hono/factory';
 import {
 	generatePaginationMetaResponse,
 	getPaginationFromQuery,
-} from '@/utils/helpers/pagination';
-import { successResponse } from '@/utils/helpers/response';
-import { zPaginationParamsValidator } from '@/utils/validators/paginationParams';
+} from '@/shared/utils/helpers/pagination';
+import { successResponse } from '@/shared/utils/helpers/response';
+import { zPaginationParamsValidator } from '@/shared/utils/validators/paginationParams';
 import type ProjectService from './service';
 import type { CreateProjectPayload } from './types';
 import { zPayloadCreateProjectValidator } from './validator';

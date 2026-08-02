@@ -1,4 +1,4 @@
-import NotFoundError from '@/exceptions/NotFoundError';
+import NotFoundError from '@/shared/exceptions/NotFoundError';
 import type ProjectClient from '../project/client';
 import type UserRepository from './repository';
 import type { GetUsersParams } from './types';

@@ -160,7 +160,7 @@ export default function (plop) {
 				actions.push({
 					type: 'add',
 					templateFile: 'generators/templates/src/container/index.ts.hbs',
-					path: `src/containers/${moduleName}.ts`,
+					path: `src/framework/containers/${moduleName}.ts`,
 					data: baseData,
 				});
 			}
@@ -262,7 +262,7 @@ export default function (plop) {
 				{
 					type: 'add',
 					templateFile: 'generators/templates/src/container/index.ts.hbs',
-					path: `src/containers/${moduleName}.ts`,
+					path: `src/framework/containers/${moduleName}.ts`,
 					data: baseData,
 				},
 				{

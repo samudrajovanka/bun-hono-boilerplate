@@ -6,8 +6,8 @@ import { timeout } from 'hono/timeout';
 import { trimTrailingSlash } from 'hono/trailing-slash';
 import { rateLimiter } from 'hono-rate-limiter';
 import { app as appConfig } from '@/config/app';
-import { logMiddleware } from '@/middlewares/log';
-import { requestIdMiddleware } from '@/middlewares/request-id';
+import { logMiddleware } from '@/framework/middlewares/log';
+import { requestIdMiddleware } from '@/framework/middlewares/request-id';
 
 export const setupMiddlewares = (app: Hono) => {
 	const allowedOrigins = (process.env.ALLOWED_CORS_ORIGINS || '')

@@ -1,5 +1,5 @@
 import { createMiddleware } from 'hono/factory';
-import type { RequestIdVariables } from '@/middlewares/request-id';
+import type { RequestIdVariables } from '@/framework/middlewares/request-id';
 
 export const logMiddleware = createMiddleware<{
 	Variables: RequestIdVariables;

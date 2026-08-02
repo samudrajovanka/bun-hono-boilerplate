@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
-import NotFoundError from '@/exceptions/NotFoundError';
-import { setupMiddlewares } from '@/middlewares/setup';
-import routes from '@/routes';
-import { clientErrorResponse, errorHandler } from '@/utils/helpers/response';
+import NotFoundError from '@/shared/exceptions/NotFoundError';
+import { setupMiddlewares } from '@/framework/middlewares/setup';
+import routes from '@/framework/routes';
+import { clientErrorResponse, errorHandler } from '@/shared/utils/helpers/response';
 
 const app = new Hono();
 

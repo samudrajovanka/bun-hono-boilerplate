@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { userController } from '@/containers/user';
+import { userController } from '@/framework/containers/user';
 
 const userRoute = new Hono();
 

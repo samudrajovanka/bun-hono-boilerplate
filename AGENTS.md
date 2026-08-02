@@ -14,7 +14,7 @@
 | ORM | Drizzle ORM (PostgreSQL) |
 | Validation | Zod + `@hono/zod-validator` |
 | Linting | Biome |
-| DI | Manual, explicit via `src/containers/` |
+| DI | Manual, explicit via `src/framework/containers/` |
 | Module gen | Plop.js (`bun run generate:module:all <name>`) |
 | Entry point | `src/index.ts` |
 | Route root | `/api/*` |
@@ -28,7 +28,7 @@ HTTP Request
   → Middlewares (CORS, Security, Logging, Rate Limit)
     → routes/api.ts (module route registration)
       → src/modules/<name>/route.ts (Hono endpoint, imports from container)
-        → src/containers/<name>.ts (DI composition root)
+        → src/framework/containers/<name>.ts (DI composition root)
           → controller.ts (class, injected service)
             → service.ts (class, injected repository + optional clients)
               → repository.ts (class, injected Db)
@@ -41,10 +41,10 @@ HTTP Request
 | Layer | File | Can import from | Must NOT |
 |-------|------|----------------|-----------|
 | Route | `route.ts` | `@/containers/<module>` | Never construct objects directly |
-| Container | `src/containers/<name>.ts` | `@/config/db`, `@/modules/<name>/*` | Only wiring, no logic |
-| Controller | `controller.ts` | local `./service`, `@/utils/*` | No DB access, no context in service |
+| Container | `src/framework/containers/<name>.ts` | `@/config/db`, `@/modules/<name>/*` | Only wiring, no logic |
+| Controller | `controller.ts` | local `./service`, `@/shared/utils/*` | No DB access, no context in service |
 | Service | `service.ts` | local `./repository`, other module's `client.ts` | No direct Hono Context usage |
-| Repository | `repository.ts` | local `./schema`, `./types`, `@/config/db`, `@/utils/*` | Only Drizzle queries |
+| Repository | `repository.ts` | local `./schema`, `./types`, `@/config/db`, `@/shared/utils/*` | Only Drizzle queries |
 
 ### Dependency Injection Pattern
 
@@ -67,7 +67,7 @@ export class ProjectService {
 
 ### Container Pattern
 
-Every module has a container at `src/containers/<moduleName>.ts`:
+Every module has a container at `src/framework/containers/<moduleName>.ts`:
 
 ```ts
 import { db } from '@/config/db';
@@ -122,7 +122,7 @@ This creates:
 - `src/modules/<name>/client.ts`
 - `src/modules/<name>/client.impl.ts`
 - `src/modules/<name>/route.ts` → auto-registered in `src/routes/api.ts`
-- `src/containers/<name>.ts`
+- `src/framework/containers/<name>.ts`
 
 Then generate and apply migrations:
 
@@ -485,7 +485,7 @@ bun db:seed                         # Seed database
 
 ## 14. Project-Specific Rules (For AI Agents)
 
-1. **NEVER** import `db` directly in any module file except `containers/` and `repository.ts`.
+1. **NEVER** import `db` directly in any module file except `framework/containers/` and `repository.ts`.
 2. **ALWAYS** use the client interface pattern for cross-module communication.
 3. **ALWAYS** run `bun run check:boundaries` after adding cross-module imports.
 4. **ALWAYS** use `export default class` for Controllers, Services, Repositories, Clients.
