@@ -1,9 +1,16 @@
 pre-commit:
+  parallel: true
   jobs:
     - name: module boundaries
       glob: "src/**/*.ts"
       run: bun run check:boundaries
+      skip:
+        - merge
+        - rebase
     - name: biome check
       glob: "src/**/*"
       run: bun biome:check --no-errors-on-unmatched --colors=off {staged_files}
       stage_fixed: true
+      skip:
+        - merge
+        - rebase
