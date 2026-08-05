@@ -29,7 +29,7 @@ function appendToSchemas(answers) {
 function appendToApiRoutes(answers) {
 	const { moduleName } = answers;
 	const camelName = toCamelCase(moduleName);
-	const apiPath = 'src/routes/api.ts';
+	const apiPath = 'src/framework/routes/api.ts';
 	const importLine = `import ${camelName}Route from '${PREFIX_PATH_MODULES}/${moduleName}/route';`;
 	const routeLine = `apiApp.route('/${moduleName}', ${camelName}Route);`;
 
