@@ -1,6 +1,7 @@
 {
   "name": "bun-hono-boilerplate",
   "author": "Jovanka Samudra",
+  "type": "module",
   "scripts": {
     "prepare:install": "lefthook install",
     "dev": "bun run --hot --env-file=.env src/index.ts",
@@ -15,25 +16,27 @@
     "generate:module": "plop module",
     "generate:module:all": "plop module-all",
     "generate:route": "plop register-route",
-    "generate:schema": "plop add-schema"
+    "generate:schema": "plop add-schema",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
-    "@hono/zod-validator": "^0.7.6",
-    "drizzle-orm": "^0.44.7",
-    "hono": "^4.12.9",
-    "hono-rate-limiter": "^0.5.3",
-    "pg": "^8.20.0",
-    "zod": "^4.3.6"
+    "@hono/bun": "^1.0.3",
+    "@hono/zod-validator": "^0.9.3",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.6",
+    "hono-rate-limiter": "^0.5.5",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.3.8",
-    "@types/bun": "latest",
-    "@types/pg": "^8.20.0",
-    "dependency-cruiser": "^18.1.0",
-    "drizzle-kit": "^0.31.10",
-    "inquirer": "^9.3.8",
-    "lefthook": "^2.1.4",
+    "@biomejs/biome": "2.6.12",
+    "@types/bun": "^1.3.11",
+    "@types/pg": "^8.23.1",
+    "dependency-cruiser": "^18.9.1",
+    "drizzle-kit": "^0.31.11",
+    "lefthook": "^2.3.3",
     "plop": "^4.0.5",
-    "typescript": "^5"
+    "typescript": "^7.1.2"
   }
 }

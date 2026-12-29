@@ -1,5 +1,5 @@
-import { sql } from 'drizzle-orm';
-import { timestamp, uuid } from 'drizzle-orm/pg-core';
+import { type SQL, sql } from 'drizzle-orm';
+import { type AnyPgColumn, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const timestamps = {
 	createdAt: timestamp('created_at', { withTimezone: true })
@@ -11,7 +11,12 @@ export const timestamps = {
 		.$onUpdate(() => new Date()),
 };
 
+export const uuidV7PrimaryKey = () =>
+	uuid('id').primaryKey().default(sql`uuidv7()`);
+
 export const baseColumns = {
-	id: uuid('id').default(sql`uuid_generate_v7()`).primaryKey(),
+	id: uuidV7PrimaryKey(),
 	...timestamps,
 };
+
+export const lower = (column: AnyPgColumn): SQL => sql`lower(${column})`;

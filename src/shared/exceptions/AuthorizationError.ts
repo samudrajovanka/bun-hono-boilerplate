@@ -10,11 +10,11 @@ class AuthorizationError extends ClientError {
 	name: string;
 
 	constructor(
-		message: string = ErrorConstant.message.AUTHORIZATION_ERR_MSG,
+		message: string = ErrorConstant.message.UNAUTHORIZED,
 		options?: AuthorizationErrorOptions,
 	) {
 		super(message, {
-			type: options?.type ?? ErrorConstant.type.AUTHORIZATION_ERR,
+			type: options?.type ?? ErrorConstant.type.UNAUTHORIZED,
 			statusCode: 403,
 		});
 

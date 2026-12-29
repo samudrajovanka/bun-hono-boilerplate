@@ -10,11 +10,11 @@ class ForbiddenError extends ClientError {
 	name: string;
 
 	constructor(
-		message: string = ErrorConstant.message.FORBIDDEN_ERR_MSG,
+		message: string = ErrorConstant.message.FORBIDDEN,
 		options?: ForbiddenErrorOptions,
 	) {
 		super(message, {
-			type: options?.type ?? ErrorConstant.type.FORBIDDEN_ERR,
+			type: options?.type ?? ErrorConstant.type.FORBIDDEN,
 			statusCode: 403,
 		});
 

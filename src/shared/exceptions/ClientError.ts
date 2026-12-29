@@ -12,13 +12,13 @@ class ClientError extends Error {
 	validations?: Record<string, string>;
 
 	constructor(
-		message: string = ErrorConstant.message.CLIENT_ERR_MSG,
+		message: string = ErrorConstant.message.CLIENT,
 		options?: ClientErrorOptions,
 	) {
 		super(message);
 
 		this.statusCode = options?.statusCode ?? 400;
-		this.type = options?.type ?? ErrorConstant.type.CLIENT_ERR;
+		this.type = options?.type ?? ErrorConstant.type.CLIENT;
 		this.name = 'ClientError';
 		this.validations = options?.validations;
 	}

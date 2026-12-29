@@ -1,60 +1,53 @@
-import type { Context } from 'hono';
+import type { Context, Env } from 'hono';
 import type {
 	CursorPaginationParams,
 	PaginationParams,
 } from '../validators/paginationParams';
 
-export const getPaginationFromQuery = (c: Context) => {
-	// @ts-expect-error
-	const query = c.req.valid('query') as PaginationParams;
+type QueryContext<E extends Env, Query> = Context<
+	E,
+	string,
+	{ out: { query: Query } }
+>;
 
-	return {
-		page: query.page,
-		limit: query.limit,
-	};
+export const getPaginationFromQuery = <E extends Env>(
+	c: QueryContext<E, PaginationParams>,
+): PaginationParams => {
+	const { page, limit } = c.req.valid('query');
+	return { page, limit };
 };
 
-export const calculateOffset = (pagination: PaginationParams) => {
-	return (pagination.page - 1) * pagination.limit;
+export const getCursorPaginationFromQuery = <E extends Env>(
+	c: QueryContext<E, CursorPaginationParams>,
+): CursorPaginationParams => {
+	const { cursor, limit } = c.req.valid('query');
+	return { cursor, limit };
 };
+
+export const calculateOffset = (pagination: PaginationParams) =>
+	(pagination.page - 1) * pagination.limit;
 
 export const generatePaginationMetaResponse = (
 	pagination: PaginationParams,
 	total: number,
-) => {
-	return {
-		page: pagination.page,
-		limit: pagination.limit,
-		total,
-		totalPages: Math.ceil(total / pagination.limit),
-	};
-};
+) => ({
+	page: pagination.page,
+	limit: pagination.limit,
+	total,
+	totalPages: Math.ceil(total / pagination.limit),
+});
 
 export type PaginationMetaResponse = ReturnType<
 	typeof generatePaginationMetaResponse
 >;
 
-export const getCursorPaginationFromQuery = (c: Context) => {
-	// @ts-expect-error
-	const query = c.req.valid('query') as CursorPaginationParams;
-
-	return {
-		cursor: query.cursor,
-		limit: query.limit,
-	};
-};
-
-export type CursorPagination = ReturnType<typeof getCursorPaginationFromQuery>;
-
 export const generateCursorPaginationMetaResponse = (
-	pagination: CursorPagination,
+	pagination: Pick<CursorPaginationParams, 'limit'>,
 	nextCursor: string | null | undefined,
-) => {
-	return {
-		limit: pagination.limit,
-		nextCursor,
-	};
-};
+) => ({
+	limit: pagination.limit,
+	nextCursor,
+});
 
 export type CursorPaginationMetaResponse = ReturnType<
 	typeof generateCursorPaginationMetaResponse

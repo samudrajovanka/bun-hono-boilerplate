@@ -17,7 +17,7 @@
 | DI | Manual, explicit via `src/framework/containers/` |
 | Module gen | Plop.js (`bun run generate:module:all <name>`) |
 | Entry point | `src/index.ts` |
-| Route root | `/api/*` |
+| Route root | `/api/v1/*` (`src/framework/routes/api.ts` mounts one sub-app per version, e.g. `v1.ts`) |
 
 ---
 
@@ -26,7 +26,7 @@
 ```
 HTTP Request
   → Middlewares (CORS, Security, Logging, Rate Limit)
-    → routes/api.ts (module route registration)
+    → routes/api.ts (`/api` + version mount) → routes/v1.ts (module route registration)
       → src/modules/<name>/route.ts (Hono endpoint, imports from container)
         → src/framework/containers/<name>.ts (DI composition root)
           → controller.ts (class, injected service)
@@ -40,7 +40,7 @@ HTTP Request
 
 | Layer | File | Can import from | Must NOT |
 |-------|------|----------------|-----------|
-| Route | `route.ts` | `@/containers/<module>` | Never construct objects directly |
+| Route | `route.ts` | `@/framework/containers/<module>` | Never construct objects directly |
 | Container | `src/framework/containers/<name>.ts` | `@/config/db`, `@/modules/<name>/*` | Only wiring, no logic |
 | Controller | `controller.ts` | local `./service`, `@/shared/utils/*` | No DB access, no context in service |
 | Service | `service.ts` | local `./repository`, other module's `client.ts` | No direct Hono Context usage |
@@ -121,8 +121,12 @@ This creates:
 - `src/modules/<name>/controller.ts`
 - `src/modules/<name>/client.ts`
 - `src/modules/<name>/client.impl.ts`
-- `src/modules/<name>/route.ts` → auto-registered in `src/routes/api.ts`
+- `src/modules/<name>/route.ts` → auto-registered in `src/framework/routes/v1.ts`
 - `src/framework/containers/<name>.ts`
+
+The generated files are formatted with Biome. To register files you wrote by hand, run `bun run generate:route <name>` or `bun run generate:schema <name>`.
+
+New routes go to the version set by `API_VERSION` in `generators/register.js`.
 
 Then generate and apply migrations:
 
@@ -229,7 +233,10 @@ import ProjectRepository from '../project/repository'; // dependency-cruiser wil
 bun run check:boundaries   # runs on every commit via Lefthook
 ```
 
-Rule name: `no-cross-module-internals` in `.dependency-cruiser.cjs`.
+Rule names in `.dependency-cruiser.cjs`:
+
+- `no-cross-module-internals`: a module reaches another only through `client.ts`, `types.ts`, or `schema.ts`.
+- `no-shared-to-modules`: `src/shared` and `src/config` never import from `src/modules`.
 
 ---
 
@@ -239,7 +246,7 @@ Rule name: `no-cross-module-internals` in `.dependency-cruiser.cjs`.
 
 | Rule | Example |
 |------|---------|
-| Use path aliases for shared code | `from '@/config/db'`, `from '@/utils/helpers/pagination'` |
+| Use path aliases for shared code | `from '@/config/db'`, `from '@/shared/utils/helpers/pagination'` |
 | Use relative imports within module | `from './service'`, `from './types'` |
 | Use relative for cross-module | `from '../project/client'` |
 | Import type only when possible | `import type { Foo } from './types'` |
@@ -278,7 +285,7 @@ export default class ProjectController {
             return c.json(successResponse({
                 message: 'Success get all projects',
                 data: { projects },
-                meta: generatePaginationMetaResponse(pagination, total),
+                meta: { pagination: generatePaginationMetaResponse(pagination, total) },
             }));
         });
     }
@@ -299,8 +306,11 @@ Error
         ├── ForbiddenError (403)
         ├── AuthenticationError (401)
         ├── AuthorizationError (403)
-        └── InvariantError (400)
+        ├── InvariantError (400)
+        └── ValidationError (400, type VALIDATION, field messages)
 ```
+
+Throw `new ValidationError({ field: 'Message' })` for field-level problems.
 
 ### Usage
 
@@ -339,7 +349,7 @@ try { ... } catch (error) {}  // never
 ```ts
 // validator.ts
 import { z } from 'zod';
-import { validationMiddleware } from '@/middlewares/validation';
+import { validationMiddleware } from '@/framework/middlewares/validation';
 
 export const payloadCreateProjectValidator = z.object({
     name: z.string().min(1).max(255),
@@ -356,13 +366,14 @@ Usage in controller:
 ```ts
 createProject() {
     return createHandlers(zPayloadCreateProjectValidator, async (c) => {
-        const payload = c.req.valid('json') as CreateProjectPayload;
+        const payload = c.req.valid('json');
         // ...
     });
 }
 ```
 
-- Validation middleware throws `ClientError` with `VALIDATION_ERR` type on failure.
+- `validationMiddleware` is generic, so `c.req.valid(...)` is typed from the Zod schema. Never cast its result.
+- On failure it throws `ValidationError` with one message per field path; the first message wins.
 - Always use `z` prefix for middleware-wrapped validators (e.g., `zPayloadCreateProjectValidator`).
 
 ---
@@ -373,7 +384,7 @@ createProject() {
 
 ```ts
 import { pgTable, uniqueIndex, varchar } from 'drizzle-orm/pg-core';
-import { baseColumns } from '@/utils/helpers/schema';
+import { baseColumns } from '@/shared/utils/helpers/schema';
 
 export const projectsTable = pgTable('projects', {
     ...baseColumns,  // id (uuid v7), createdAt, updatedAt
@@ -415,7 +426,7 @@ export default class ProjectRepository {
 
 - Use `this.db.query.<tableName>.findMany()` for relational queries.
 - Use `this.db.$count(<table>)` for counts.
-- Use `calculateOffset()` from `@/utils/helpers/pagination` for offset calculation.
+- Use `calculateOffset()` from `@/shared/utils/helpers/pagination` for offset calculation.
 
 ### Migrations
 
@@ -436,8 +447,8 @@ import {
     getPaginationFromQuery,
     generatePaginationMetaResponse,
     calculateOffset,
-} from '@/utils/helpers/pagination';
-import { zPaginationParamsValidator } from '@/utils/validators/paginationParams';
+} from '@/shared/utils/helpers/pagination';
+import { zPaginationParamsValidator } from '@/shared/utils/validators/paginationParams';
 
 // In controller:
 return createHandlers(zPaginationParamsValidator, async (c) => {
@@ -446,7 +457,7 @@ return createHandlers(zPaginationParamsValidator, async (c) => {
     return c.json(successResponse({
         message: 'Success get all items',
         data: { items },
-        meta: generatePaginationMetaResponse(pagination, total),
+        meta: { pagination: generatePaginationMetaResponse(pagination, total) },
     }));
 });
 ```
@@ -458,12 +469,21 @@ return createHandlers(zPaginationParamsValidator, async (c) => {
 ```sh
 bun dev                    # Start dev server (hot reload)
 bun run biome:check        # Format + lint
+bun run typecheck          # Type check
+bun test                   # Run unit tests
 bun run check:boundaries   # Check module boundary violations
 bun run generate:module:all <name>  # Scaffold new module
 bun db:generate --name=<name>       # Generate migration
 bun db:migrate                      # Apply migrations
 bun db:seed                         # Seed database
 ```
+
+---
+
+### Tests
+
+- Use `bun:test`. Put tests in a `__tests__` folder next to the code they cover.
+- Test services through their constructor with small fakes. Never touch the database or the network in a unit test.
 
 ---
 
@@ -490,7 +510,7 @@ bun db:seed                         # Seed database
 3. **ALWAYS** run `bun run check:boundaries` after adding cross-module imports.
 4. **ALWAYS** use `export default class` for Controllers, Services, Repositories, Clients.
 5. **NEVER** create barrel `index.ts` files in modules.
-6. **ALWAYS** register new schemas in `src/schemas/index.ts` and routes in `src/routes/api.ts`.
+6. **ALWAYS** register new schemas in `src/schemas/index.ts` and routes in `src/framework/routes/v1.ts`.
 7. **ALWAYS** use the plop generator for new modules — it handles registration automatically.
 8. **NEVER** throw generic `Error` — use the exception hierarchy (`NotFoundError`, `ConflictError`, etc.).
 9. **ALWAYS** write Drizzle queries in `repository.ts` only, never in `service.ts` or `controller.ts`.

@@ -1,4 +1,4 @@
-import { DrizzleQueryError, exists, type SQL } from 'drizzle-orm';
+import { DrizzleQueryError, type SQL, sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
 import ErrorConstant from '@/shared/constants/error';
 import PgErrorConstant from '@/shared/constants/pgError';
@@ -11,18 +11,21 @@ export const dbCheckExist = async (
 	table: PgTable,
 	whereClause?: SQL,
 ) => {
-	return db
-		.select({
-			exists: exists(db.select().from(table).where(whereClause)),
-		})
+	const rows = await db
+		.select({ found: sql<number>`1` })
 		.from(table)
-		.then((result) => !!result[0].exists);
+		.where(whereClause)
+		.limit(1);
+	return rows.length > 0;
 };
 
+export const isUniqueViolation = (error: unknown) =>
+	error instanceof DrizzleQueryError &&
+	(error.cause as ErrorWithCode | undefined)?.code ===
+		PgErrorConstant.code.UNIQUE_VIOLATION;
+
 type CatchErrorDrizzleCause = {
-	conflict?: {
-		column: string;
-	};
+	conflict?: { column: string } | { message: string };
 };
 
 export const catchErrorDrizzle = (
@@ -36,7 +39,9 @@ export const catchErrorDrizzle = (
 				PgErrorConstant.code.UNIQUE_VIOLATION
 		) {
 			throw new ConflictError(
-				ErrorConstant.template.conflict(cause.conflict.column),
+				'message' in cause.conflict
+					? cause.conflict.message
+					: ErrorConstant.template.conflict(cause.conflict.column),
 			);
 		}
 	}

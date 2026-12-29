@@ -10,11 +10,11 @@ class ConflictError extends ClientError {
 	name: string;
 
 	constructor(
-		message: string = ErrorConstant.message.CONFLICT_ERR_MSG,
+		message: string = ErrorConstant.message.CONFLICT,
 		options?: ConflictErrorOptions,
 	) {
 		super(message, {
-			type: options?.type ?? ErrorConstant.type.CONFLICT_ERR,
+			type: options?.type ?? ErrorConstant.type.CONFLICT,
 			statusCode: 409,
 		});
 

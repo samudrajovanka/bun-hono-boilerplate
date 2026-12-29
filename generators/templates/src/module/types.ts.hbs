@@ -1,8 +1,13 @@
 import type { InferSelectModel } from 'drizzle-orm';
-import { {{camelName}}Table } from '@/schemas';
-import { PaginationParams } from '@/utils/validators/paginationParams';
+import type { {{camelName}}Table } from '@/schemas';
+import type { PaginationParams } from '@/shared/utils/validators/paginationParams';
 
 export type {{pascalName}} = InferSelectModel<typeof {{camelName}}Table>;
+
+export type {{pascalName}}List = {
+	{{camelName}}s: {{pascalName}}[];
+	total: number;
+};
 
 export type Get{{pascalName}}sParams = {
 	pagination: PaginationParams;

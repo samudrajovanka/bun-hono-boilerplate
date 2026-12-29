@@ -10,11 +10,11 @@ class InvariantError extends ClientError {
 	name: string;
 
 	constructor(
-		message: string = ErrorConstant.message.INVARIANT_ERR_MSG,
+		message: string = ErrorConstant.message.INVARIANT,
 		options?: InvariantErrorOptions,
 	) {
 		super(message, {
-			type: options?.type ?? ErrorConstant.type.INVARIANT_ERR,
+			type: options?.type ?? ErrorConstant.type.INVARIANT,
 			statusCode: 400,
 		});
 

@@ -10,11 +10,11 @@ class AuthenticationError extends ClientError {
 	name: string;
 
 	constructor(
-		message: string = ErrorConstant.message.AUTH_ERR_MSG,
+		message: string = ErrorConstant.message.UNAUTHENTICATED,
 		options?: AuthenticationErrorOptions,
 	) {
 		super(message, {
-			type: options?.type ?? ErrorConstant.type.AUTHENTICATION_ERR,
+			type: options?.type ?? ErrorConstant.type.UNAUTHENTICATED,
 			statusCode: options?.statusCode ?? 401,
 		});
 
