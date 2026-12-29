@@ -1,18 +1,33 @@
 import { createMiddleware } from 'hono/factory';
+import { app as appConfig } from '@/config/app';
 import type { RequestIdVariables } from '@/framework/middlewares/request-id';
+import { getClientIp } from '@/shared/utils/helpers/request';
+import {
+	type RequestMetrics,
+	withRequestMetrics,
+} from '@/shared/utils/helpers/request-metrics';
+
+const serverTiming = (total: number, metrics: RequestMetrics) =>
+	`total;dur=${total.toFixed(1)}, db;dur=${metrics.dbMs.toFixed(1)};desc="${metrics.queries} queries"`;
 
 export const logMiddleware = createMiddleware<{
 	Variables: RequestIdVariables;
 }>(async (c, next) => {
-	const start = Date.now();
+	const start = performance.now();
+	const metrics: RequestMetrics = { queries: 0, dbMs: 0 };
 
-	await next();
+	await withRequestMetrics(metrics, next);
 
-	const duration = Date.now() - start;
+	const duration = performance.now() - start;
+	c.res.headers.set('Server-Timing', serverTiming(duration, metrics));
+	const origin = c.req.header('origin');
+	if (origin && appConfig.allowedCorsOrigins.includes(origin)) {
+		c.res.headers.set('Timing-Allow-Origin', origin);
+	}
+
 	const now = new Date().toISOString();
 	const requestId = c.get('requestId') || '-';
-	const ip =
-		c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+	const ip = getClientIp(c) || 'unknown';
 	const method = c.req.method;
 	const path = c.req.path;
 	const status = c.res.status;
@@ -20,6 +35,6 @@ export const logMiddleware = createMiddleware<{
 	const ref = c.req.header('referer') || '-';
 
 	console.log(
-		`[${now}] <req-id:${requestId}> ${ip} - ${method} ${path} - ${status} - ${duration}ms - UA: "${userAgent}" - Referer: ${ref}`,
+		`[${now}] <req-id:${requestId}> ${ip} - ${method} ${path} - ${status} - ${Math.round(duration)}ms - db: ${metrics.queries} queries, ${Math.round(metrics.dbMs)}ms - UA: "${userAgent}" - Referer: ${ref}`,
 	);
 });

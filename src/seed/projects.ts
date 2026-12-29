@@ -8,7 +8,7 @@ export const seedProjects = async () => {
 		.insert(projectsTable)
 		.values([
 			{
-				id: '1',
+				userId: 'seed-user',
 				name: 'Project 1',
 			},
 		])

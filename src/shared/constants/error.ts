@@ -11,6 +11,8 @@ const AppError = {
 		TOKEN_INVALID: 'Token invalid',
 		TOKEN_EXPIRED: 'Token expired',
 		NOT_FIELDS_PROVIDED: 'No fields provided to update',
+		SERVER: 'Something went wrong. Try again later',
+		TOO_MANY_REQUESTS: 'Too many requests. Try again later',
 	},
 	template: {
 		conflict: (column: string) => `${column} already used`,

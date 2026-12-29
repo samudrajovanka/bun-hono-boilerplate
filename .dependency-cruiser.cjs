@@ -18,6 +18,14 @@ module.exports = {
 				],
 			},
 		},
+		{
+			name: 'no-shared-to-modules',
+			severity: 'error',
+			comment:
+				'Shared code must not depend on a module. Move module-specific helpers into the module.',
+			from: { path: '^src/(shared|config)/' },
+			to: { path: '^src/modules/' },
+		},
 	],
 	options: {
 		doNotFollow: {

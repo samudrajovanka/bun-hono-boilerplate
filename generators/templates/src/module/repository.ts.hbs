@@ -1,8 +1,8 @@
 import { desc } from 'drizzle-orm';
 import type { Db } from '@/config/db';
+import { calculateOffset } from '@/shared/utils/helpers/pagination';
 import { {{camelName}}Table } from './schema';
 import type { Get{{pascalName}}sParams } from './types';
-import { calculateOffset } from '@/utils/helpers/pagination';
 
 export default class {{pascalName}}Repository {
 	constructor(private readonly db: Db) {}

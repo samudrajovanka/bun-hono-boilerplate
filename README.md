@@ -113,12 +113,12 @@ This boilerplate is designed to help you build APIs quickly with type safety and
 ```mermaid
 flowchart TB
     subgraph IN["Incoming"]
-        REQ["HTTP Request /api/projects"]
+        REQ["HTTP Request /api/v1/projects"]
     end
 
     subgraph APP["Hono App Layer"]
         MW["Middlewares"]
-        RTR["framework/routes/api.ts\nModule Route Registration"]
+        RTR["framework/routes/v1.ts\nModule Route Registration"]
     end
 
     subgraph CONTAINER["src/framework/containers/ — DI Composition Root"]
@@ -195,7 +195,7 @@ flowchart LR
 ## 5. Getting Started
 Prerequisites:
 - Bun installed: https://bun.sh
-- PostgreSQL running locally (or via Docker).
+- PostgreSQL 18+ running locally (or via Docker); ids use the native `uuidv7()`.
 
 Install dependencies:
 ```sh
@@ -206,20 +206,20 @@ Run development server (hot reload & `.env` loading):
 ```sh
 bun dev
 ```
-Default port fallback is `5000` if `PORT` is not set. Open: `http://localhost:<PORT>/api/projects`.
+Default port fallback is `5000` if `PORT` is not set. Open: `http://localhost:<PORT>/api/v1/projects`.
 
 ## 6. Environment Variables
 Create a `.env` file in the project root (same level as `package.json`). Required variables used in code:
 ```
 PORT=5000
-PG_HOST=localhost
-PG_PORT=5432
-PG_USER=your_user
-PG_PASSWORD=your_password
-PG_DATABASE=your_database
+DATABASE_URL=postgres://your_user:your_password@localhost:5432/your_database
 ALLOWED_CORS_ORIGINS=http://localhost:3000,http://localhost:5173
 ```
 Adjust CORS origins as needed. Empty `ALLOWED_CORS_ORIGINS` allows none.
+
+Behind a proxy, set `CLIENT_IP_HEADER` (e.g. `x-forwarded-for`) and `TRUSTED_PROXY_HOPS`. Otherwise every visitor shares the proxy's IP and one rate limit.
+
+`docker-compose.yml` also reads `PG_USER`, `PG_PASSWORD`, `PG_DATABASE` and `PG_PORT` (host port, default `5432`). If a local PostgreSQL already uses 5432, set another `PG_PORT` and use the same port in `DATABASE_URL`.
 
 ## 7. Scripts
 From `package.json`:
@@ -230,15 +230,19 @@ From `package.json`:
 | `biome:format` | Format code (in-place) |
 | `biome:lint` | Lint and auto-fix |
 | `biome:check` | Combined checks |
+| `typecheck` | Type check with TypeScript |
+| `test` | Run unit tests |
 | `db:generate` | Generate migrations from schema changes |
 | `db:migrate` | Apply pending migrations to the database |
 | `db:seed` | Seed the database |
 | `generate` | Interactive module generator (Plop) |
 | `generate:module:all` | Generate module with all files (non-interactive) |
+| `generate:route` | Register the route of an existing module |
+| `generate:schema` | Register the schema of an existing module |
 
 ## 8. Database & Migrations (Drizzle)
 Workflow:
-1. Define / modify table schemas in `src/modules/<module>/<module>.schema.ts` using `pgTable`.
+1. Define / modify table schemas in `src/modules/<module>/schema.ts` using `pgTable`.
 2. Ensure schema is exported via `src/schemas/index.ts` (re-export new table).
 3. Generate SQL migration: `bun run db:generate --name=<name-of-migration>` (writes files under `drizzle/`).
 4. Apply migration: `bun run db:migrate`.
@@ -259,7 +263,7 @@ Helper snippets:
 // Example base columns from helpers/schema.ts
 export const baseColumns = {
   ...timestamps,
-  id: uuid('id').default(sql`gen_random_uuidv7()`).primaryKey()
+  id: uuid('id').default(sql`uuidv7()`).primaryKey()
 };
 ```
 
@@ -276,10 +280,10 @@ Error handling:
 - Use Zod schemas + `validationMiddleware(target, schema)` wrapper (`middlewares/validation.ts`).
 - Attach validators in controllers via `createFactory().createHandlers(<validator>, async (c) => { ... })`.
 - Example pagination query validator (`utils/validators/paginationParams.ts`) transforms strings to numbers and enforces positivity.
-- On failure, a `ClientError` with type `VALIDATION_ERR` is thrown and serialized.
+- On failure, a `ValidationError` with type `VALIDATION` is thrown and serialized.
 
 ## 11. Error Handling & Response Format
-Error classes under `src/exceptions/` unify patterns (e.g., `ConflictError`, `NotFoundError`).
+Error classes under `src/shared/exceptions/` unify patterns (e.g., `ConflictError`, `NotFoundError`).
 `errorHandler` distinguishes:
 - Client-side known errors (status + type + optional `validations`).
 - Server errors (hidden stack in production).
@@ -297,14 +301,14 @@ Response helpers in `utils/helpers/response.ts`:
 {
 	"success": false,
 	"message": "Validation error",
-	"type": "VALIDATION_ERR",
+	"type": "VALIDATION",
 	"validations": { "name": "Required" }
 }
 ```
 
 ## 12. Pagination
 - Validator: `zPaginationParamsValidator` (query params `page`, `limit` default to 1 / 10).
-- Helper `getPaginationFromQuery(c)` returns `{ page, limit, offset }`.
+- Helper `getPaginationFromQuery(c)` returns `{ page, limit }`.
 - Meta via `generatePaginationMetaResponse` -> `{ page, limit, total, totalPages }`.
 Usage in controller:
 ```ts
@@ -341,7 +345,7 @@ src/modules/user/
 ├── controller.ts          # UserController(service) — request handlers
 ├── client.ts              # UserClient interface
 ├── client.impl.ts         # ClientUserImpl — wraps service
-└── route.ts               # GET / endpoint (auto-registered in routes/api.ts)
+└── route.ts               # GET / endpoint (auto-registered in routes/v1.ts)
 ```
 
 ### After Generation
@@ -360,7 +364,7 @@ If you prefer to create modules manually, see the pattern in `src/modules/projec
 ## 16. Roadmap / Next Steps
 - Add authentication/authorization layers (middleware + JWT helpers).
 - Introduce OpenAPI spec generation.
-- Add integration tests (e.g., using Bun test runner).
+- Add integration tests against a test database (unit tests run with `bun test`).
 - Containerize Postgres + service with `docker-compose.yml`.
 - Add caching (Redis) or rate limiting.
 
@@ -386,7 +390,7 @@ Development Workflow:
 	bun db:migrate
 	```
 7. Update README if you introduce new conventions or environment variables.
-8. Run any test scripts (add a Bun test setup if needed in `__tests__/`).
+8. Run `bun test`. Put new tests in the module's `__tests__/` folder.
 9. Open a Pull Request with a clear summary and checklist.
 
 Commit Message Convention:

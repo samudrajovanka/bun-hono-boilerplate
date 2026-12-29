@@ -1,14 +1,19 @@
 import type { Context } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
+import { app as appConfig } from '@/config/app';
 import AppError from '@/shared/constants/error';
 import ClientError from '@/shared/exceptions/ClientError';
-import type { PaginationMetaResponse } from './pagination';
+import type {
+	CursorPaginationMetaResponse,
+	PaginationMetaResponse,
+} from './pagination';
 
 type SuccessResponseParams = {
 	message: string;
 	data?: Record<string, unknown>;
 	meta?: {
-		pagination?: PaginationMetaResponse;
+		pagination?: PaginationMetaResponse | CursorPaginationMetaResponse;
 		[key: string]: unknown;
 	};
 	[key: string]: unknown;
@@ -28,11 +33,13 @@ export const clientErrorResponse = (error: ClientError) => ({
 	type: error.type,
 });
 
+const isProduction = () => appConfig.isProduction;
+
 export const serverErrorResponse = (error: Error) => ({
 	success: false,
-	message: error.message,
+	message: isProduction() ? AppError.message.SERVER : error.message,
 	type: AppError.type.SERVER,
-	error: process.env.NODE_ENV !== 'production' ? error.stack : undefined,
+	error: isProduction() ? undefined : error.stack,
 });
 
 export const errorHandler = (error: Error, c: Context) => {
@@ -43,7 +50,17 @@ export const errorHandler = (error: Error, c: Context) => {
 		);
 	}
 
-	// Handle errors with explicit statusCode (e.g. rate limit, custom 4xx)
+	if (error instanceof HTTPException && error.status < 500) {
+		return c.json(
+			clientErrorResponse(
+				new ClientError(error.message || undefined, {
+					statusCode: error.status,
+				}),
+			),
+			error.status as ContentfulStatusCode,
+		);
+	}
+
 	if (
 		'statusCode' in error &&
 		typeof (error as Record<string, unknown>).statusCode === 'number'
@@ -62,5 +79,10 @@ export const errorHandler = (error: Error, c: Context) => {
 		);
 	}
 
-	return c.json(serverErrorResponse(error), 500);
+	console.error(
+		`[req-id:${c.get('requestId') || '-'}] ${c.req.method} ${c.req.path} failed`,
+		error,
+	);
+	const statusCode = error instanceof HTTPException ? error.status : 500;
+	return c.json(serverErrorResponse(error), statusCode as ContentfulStatusCode);
 };

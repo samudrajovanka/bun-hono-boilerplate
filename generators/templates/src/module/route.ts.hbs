@@ -1,7 +1,8 @@
 import { Hono } from 'hono';
 import { {{camelName}}Controller } from '@/framework/containers/{{moduleName}}';
+import type { AppEnv } from '@/framework/types/app';
 
-const {{camelName}}Route = new Hono();
+const {{camelName}}Route = new Hono<AppEnv>();
 
 {{camelName}}Route.get('/', ...{{camelName}}Controller.get{{pascalName}}s());
 

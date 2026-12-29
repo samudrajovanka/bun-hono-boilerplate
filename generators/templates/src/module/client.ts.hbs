@@ -1,7 +1,5 @@
-import { Get{{pascalName}}sParams, {{pascalName}} } from './types';
+import type { Get{{pascalName}}sParams, {{pascalName}}List } from './types';
 
 export default interface {{pascalName}}Client {
-	getAll(
-		params: Get{{pascalName}}sParams,
-	): Promise<{ {{camelName}}s: {{pascalName}}[]; total: number }>;
+	getAll(params: Get{{pascalName}}sParams): Promise<{{pascalName}}List>;
 }

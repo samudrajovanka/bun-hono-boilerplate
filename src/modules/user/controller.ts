@@ -1,5 +1,4 @@
 import { createFactory } from 'hono/factory';
-import InvariantError from '@/shared/exceptions/InvariantError';
 import {
 	generatePaginationMetaResponse,
 	getPaginationFromQuery,
@@ -7,6 +6,7 @@ import {
 import { successResponse } from '@/shared/utils/helpers/response';
 import { zPaginationParamsValidator } from '@/shared/utils/validators/paginationParams';
 import type UserService from './service';
+import { zUserIdParamValidator } from './validator';
 
 const { createHandlers } = createFactory();
 
@@ -27,19 +27,17 @@ export default class UserController {
 					data: {
 						users,
 					},
-					meta: generatePaginationMetaResponse(pagination, total),
+					meta: {
+						pagination: generatePaginationMetaResponse(pagination, total),
+					},
 				}),
 			);
 		});
 	}
 
 	getById() {
-		return createHandlers(async (c) => {
-			const id = c.req.param('id');
-
-			if (!id) {
-				throw new InvariantError('User id is required');
-			}
+		return createHandlers(zUserIdParamValidator, async (c) => {
+			const { id } = c.req.valid('param');
 
 			const userWithProjects = await this.service.getById(id);
 

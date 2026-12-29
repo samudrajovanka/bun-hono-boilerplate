@@ -1,42 +1,53 @@
-version: '3.8'
+x-local-database: &local-database
+  DATABASE_URL: postgres://${PG_USER}:${PG_PASSWORD}@postgres:5432/${PG_DATABASE}
+  DATABASE_URL_UNPOOLED: postgres://${PG_USER}:${PG_PASSWORD}@postgres:5432/${PG_DATABASE}
 
 services:
-  app-name:
+  api:
     build: .
+    image: app-name
     ports:
-      - "5000:5000"
+      - "${PORT:-5000}:5000"
     env_file:
       - .env
     environment:
-      - NODE_ENV=production
-      - PG_HOST=postgres
+      <<: *local-database
+      NODE_ENV: production
+      PORT: 5000
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:5000/health", "||", "exit", "1"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
+
+  migrate:
+    image: oven/bun:1.3.3
+    working_dir: /app
+    command: sh -c "bun install --frozen-lockfile && bun run db:migrate"
+    environment:
+      <<: *local-database
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   postgres:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     ports:
-      - "5432:5432"
-      - "5433:5432"
+      - "${PG_PORT:-5432}:5432"
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${PG_USER}
       POSTGRES_PASSWORD: ${PG_PASSWORD}
       POSTGRES_DB: ${PG_DATABASE}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PG_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER} -d ${PG_DATABASE}"]
       interval: 10s
       timeout: 5s
       retries: 5

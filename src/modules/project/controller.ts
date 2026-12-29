@@ -6,7 +6,6 @@ import {
 import { successResponse } from '@/shared/utils/helpers/response';
 import { zPaginationParamsValidator } from '@/shared/utils/validators/paginationParams';
 import type ProjectService from './service';
-import type { CreateProjectPayload } from './types';
 import { zPayloadCreateProjectValidator } from './validator';
 
 const { createHandlers } = createFactory();
@@ -31,7 +30,9 @@ export default class ProjectController {
 					data: {
 						projects,
 					},
-					meta: generatePaginationMetaResponse(pagination, total),
+					meta: {
+						pagination: generatePaginationMetaResponse(pagination, total),
+					},
 				}),
 			);
 		});
@@ -39,7 +40,7 @@ export default class ProjectController {
 
 	createProject() {
 		return createHandlers(zPayloadCreateProjectValidator, async (c) => {
-			const payload = c.req.valid('json') as CreateProjectPayload;
+			const payload = c.req.valid('json');
 
 			const project = await this.service.create(payload);
 
